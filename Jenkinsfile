@@ -3,60 +3,77 @@ pipeline {
 
     tools {
         maven 'Maven'
-        jdk 'JDK27'
+        jdk 'JDK25'
     }
 
     stages {
 
+        // Stage 1: Checkout source code
         stage('Checkout') {
             steps {
+                slackSend(
+                    channel: 'C0CV5TH4KDW',
+                    color: '#439FE0',
+                    message: "🚀 *STARTED:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] has started.\n<${env.BUILD_URL}|View Build>"
+                )
+
                 git branch: 'main',
                     url: 'https://github.com/Naveen04jan/ven.git',
-                    credentialsId: 'github-token'
+                    credentialsId: 'Github-Token'
+
+                echo 'Source code downloaded successfully'
             }
         }
 
+        // Stage 2: Build the application
         stage('Build') {
             steps {
-                sh 'mvn clean compile'
+                bat 'mvn clean compile'
             }
         }
 
+        // Stage 3: Execute test cases
         stage('Test') {
             steps {
-                sh 'mvn test'
+                bat 'mvn test'
             }
         }
 
+        // Stage 4: Package the application
         stage('Package') {
             steps {
-                sh 'mvn package'
+                bat 'mvn package'
             }
         }
 
+        // Stage 5: Run the application
         stage('Run Application') {
             steps {
-                sh 'mvn exec:java -Dexec.mainClass="com.example.app.App"'
+                bat 'mvn exec:java -Dexec.mainClass="com.example.app.App"'
             }
         }
     }
 
-    
     post {
-
         success {
-            emailext (
-                subject: "SUCCESS: ${JOB_NAME} #${BUILD_NUMBER}",
-                body: "Build succeeded!\nCheck: ${BUILD_URL}",
-                to: "naveenmys64@gmail.com"
+            slackSend(
+                channel: 'C0CP1FS9P5L',
+                color: 'good',
+                message: "✅ *SUCCESS:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] built and ran successfully.\n<${env.BUILD_URL}|View Build>"
             )
         }
-
         failure {
-            emailext (
-                subject: "FAILED: ${JOB_NAME} #${BUILD_NUMBER}",
-                body: "Build failed!\nCheck: ${BUILD_URL}",
-                to: "naveenmys64@gmail.com"
+            slackSend(
+                channel: 'C0CV5TH4KDW',
+                color: 'danger',
+                message: "❌ *FAILURE:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] failed.\n<${env.BUILD_URL}console|View Console Logs>"
+            )
+        }
+        unstable {
+            slackSend(
+                channel: 'C0CV5TH4KDW',
+                color: 'warning',
+                message: "⚠️ *UNSTABLE:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] finished with test warnings or failures.\n<${env.BUILD_URL}|View Build>"
             )
         }
     }
